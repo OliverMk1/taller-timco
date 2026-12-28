@@ -895,6 +895,7 @@ function pintarAceite(){
       </div>
       <div class="ometa">${esc(u.op||"sin operación")}${u.cd?" · "+esc(u.cd):""}</div>
       <div class="ometa">${esc(falta)}${u.f?" · cada "+Math.round(u.f).toLocaleString("es-PE")+" km":""}</div>
+      ${u.cc ? `<div class="ometa"><b>✔ Ya cambiado el ${dia(u.cc[0])}${u.cc[1]?" por "+esc(u.cc[1]):""}</b> · por confirmar en el próximo status</div>` : ""}
       <div class="ometa">${u.py?"Toca "+dia(u.py):""}${u.uf?" · último cambio "+dia(u.uf):""}</div>
       ${(u.km!=null||u.uk!=null) ? `<div class="okm">${
           u.km!=null ? `<span>Km actual <b>${miles(u.km)}</b></span>` : ""}${
