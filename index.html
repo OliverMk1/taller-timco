@@ -796,8 +796,43 @@ const SEM_COL = {"VENCIDO":"var(--c10)","CRITICO":"var(--c8)","PROXIMO":"var(--c
                  "OK":"var(--cbajo)","SIN DATO":"var(--cbajo)","INOPERATIVA":"var(--cbajo)"};
 const SEM_ORDEN = ["VENCIDO","CRITICO","PROXIMO","OK","SIN DATO","INOPERATIVA"];
 let semFiltro = "";
+// 2.107: Thermo King, solo para ver: lo que dice el cuadro, sin semáforo.
+let aceVista = "motor";
+const horas = n => n == null ? "—" : miles(n) + " h";
+const aceTabs = () => ACE && ACE.tk ? `<div class="chips-lienzo" role="group" aria-label="Tipo de aceite">
+  <button type="button" class="chip" data-acev="motor" aria-pressed="${aceVista!=="tk"}">Motor</button>
+  <button type="button" class="chip" data-acev="tk" aria-pressed="${aceVista==="tk"}">Thermo King<span class="n">${ACE.tk.u.length}</span></button></div>` : "";
+
+// 2.108: lo anotado a mano y lo pasado de 1000 h en rojo, de 500 en ambar.
+const tkCol = u => u.nt||(u.d!=null&&u.d>1000) ? "var(--c10)"
+                 : (u.d!=null&&u.d>500) ? "var(--c8)" : "";
+function pintarThermo(){
+  const t = sinTildes(texto).trim(), T = ACE.tk;
+  const us = T.u.filter(u => !t || sinTildes(u.p).includes(t));
+  const vieja = u => { if (!u.bf) return ""; const d = Math.round((Date.now() - new Date(u.bf + "T00:00:00"))/864e5);
+                       return d > 15 ? ` · hace ${d} días` : ""; };
+  let h = aceTabs() + `<h2 class="seccion">Thermo King · ${us.length} de ${T.u.length}</h2>
+    <p class="nota-ace">Actualizado el ${dia(T.gen)}. Horas de motor. Es referencial: el horómetro sale del abastecimiento y en algunas unidades falla.</p>`;
+  if (!us.length) h += `<p class="vacio"><b>Nada por aquí</b>Ningún furgón coincide.</p>`;
+  for (const u of us){
+    const cambio = u.ue === "ok" && u.uh != null ? `<b>${horas(u.uh)}</b>`
+      : `<b>${u.ue === "ambiguo" ? "Ambiguo" : "Indeterminado"}</b>${u.uh != null ? ` (${horas(u.uh)})` : ""}`;
+    const cl = tkCol(u);
+    h += `<article class="orden tk"${cl ? ` style="border-left:6px solid ${cl}"` : ""}>
+      <div class="ocab"><span class="placa">${esc(u.p)}</span>
+        <span class="corr" style="margin-left:auto${cl ? `;color:${cl};font-weight:700` : ""}">${u.d == null ? "—" : horas(u.d)}</span></div>
+      ${u.nt ? `<div class="ometa"><b>${esc(u.nt)}</b></div>` : ""}
+      <div class="ometa">Último cambio: ${cambio}${u.uf ? " · " + dia(u.uf) : ""}</div>
+      <div class="ometa">Actual: <b>${horas(u.b)}</b>${u.bf ? " al " + dia(u.bf) + vieja(u) : ""}</div>
+      <div class="ometa">Estimado al cambiar: <b>${horas(u.c)}</b>${u.fr ? " · cada " + horas(u.fr) : ""}</div>
+      ${u.av ? `<div class="ometa">${esc(u.av)}</div>` : ""}
+    </article>`;
+  }
+  lienzo.innerHTML = h;
+}
 
 function pintarAceite(){
+  if (ACE && ACE.tk && aceVista === "tk") return pintarThermo();
   if (!ACE){ lienzo.innerHTML = `<p class="vacio"><b>Sin status</b>Todavía no se ha publicado el status de aceite.</p>`; return; }
   const t = sinTildes(texto).trim();
   const casa = u => !t || sinTildes(u.p).includes(t) || sinTildes(u.op).includes(t)
@@ -809,7 +844,7 @@ function pintarAceite(){
     `<button type="button" class="tile tsel${clase?" "+clase:""}" data-sem="${clave}"
              aria-pressed="${semFiltro===clave}"><b>${valor||0}</b><span>${rot}</span></button>`;
 
-  let h = `<div class="resumen">
+  let h = aceTabs() + `<div class="resumen">
       ${tile("VENCIDO", R.v, "vencidos", "rojo")}
       ${tile("CRITICO", R.c, "críticos", "ambar")}
       ${tile("PROXIMO", R.x, "próximos", "")}
@@ -851,7 +886,7 @@ function pintarAceite(){
     const falta = (u.r==null) ? "" : (u.r < 0
         ? `pasada por ${Math.abs(Math.round(u.r)).toLocaleString("es-PE")} km`
         : `le quedan ${Math.round(u.r).toLocaleString("es-PE")} km`);
-    h += `<article class="orden">
+    h += `<article class="orden" style="border-left:6px solid ${col}">
       <div class="ocab">
         <span class="punto" style="background:${col}"></span>
         <span class="placa">${esc(u.p)}</span>
@@ -1445,6 +1480,8 @@ lienzo.addEventListener("click", e => {
   const chipZona = e.target.closest("[data-zona]");
   if (chipZona){ zonaPlan = chipZona.dataset.zona;
                  window.scrollTo({top:0}); pintar(); return; }
+  const chipAce = e.target.closest("[data-acev]");
+  if (chipAce){ aceVista = chipAce.dataset.acev; pintarAceite(); return; }
   const chipSem = e.target.closest("[data-sem]");
   if (chipSem){ semFiltro = (semFiltro === chipSem.dataset.sem) ? "" : chipSem.dataset.sem;
                 window.scrollTo({top:0}); pintar(); return; }
