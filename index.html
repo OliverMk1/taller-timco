@@ -1074,8 +1074,11 @@ const FALTAN = new Set((PLAN.au || []).map(x => x[0] + "|" + x[1]));
   const enTaller = us.filter(u => u.z === "TALLER");
   const cats = [...new Set(enTaller.flatMap(u => u.w.map(w => w.c)))]
     .map(c => [c, enTaller.filter(u => u.w.some(w => w.c === c)).length]).sort((a,b) => b[1]-a[1]);
+  // 2.112: en cada especialidad, solo los tecnicos de esa especialidad.
+  const catTec = n => (REP.find(g => mismoTec(g.n, n)) || (PLAN.pe||[]).find(g => mismoTec(g.n, n)) || {}).c || "";
   for (const [c] of cats){
-    const zs = enTaller.filter(u => u.w.some(w => w.c === c)).map(u => ({...u, w: u.w.filter(w => w.c === c), mas: 0}));
+    const zs = enTaller.filter(u => u.w.some(w => w.c === c)).map(u => ({...u, w: u.w.filter(w => w.c === c), mas: 0,
+      as: (u.as||[]).filter(n => !catTec(n) || catTec(n) === c)}));
     const hh = zs.reduce((n,u) => n + u.w.filter(w => w.h).length, 0), tt = zs.reduce((n,u) => n + u.w.filter(w => !w.xx).length, 0);
     grupos.push([c, `${esc(rotCat(c) || "Sin categoría")} · ${zs.length} ${zs.length===1?"unidad":"unidades"}` + (futuro ? "" : ` · ${hh}/${tt} hechos`), zs]);
   }
@@ -1098,7 +1101,7 @@ const FALTAN = new Set((PLAN.au || []).map(x => x[0] + "|" + x[1]));
           <span class="tipo">${esc(u.ti||"")}${est ? " · " + est.dias + " d" : ""}</span>
           <span class="cuenta">${(u.as||[]).length
             ? `<span class="qtec">${esc(u.as[0])}${u.as.length>1?" +"+(u.as.length-1):""}</span>`
-            : ""}${gk === "ARENA" || gk === "SIN" ? u.n + " pend." : u.w.length + " trab."}
+            : (gk === "ARENA" || gk === "SIN" ? "" : `<span class="qtec">sin técnico</span>`)}${gk === "ARENA" || gk === "SIN" ? u.n + " pend." : u.w.length + " trab."}
             <svg class="flecha" width="14" height="14" viewBox="0 0 24 24" fill="none"
                  stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
           </span>
